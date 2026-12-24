@@ -9,7 +9,7 @@ public class BinarySearch {
     private final List<Buku> dataTerurut;
 
     // Constructor: menerima dataset dan mengurutkannya
-    public BinarySearchBuku(List<Buku> dataset) {
+   public BinarySearch(List<Buku> dataset) {
 
         if (dataset == null) {
             throw new IllegalArgumentException(
