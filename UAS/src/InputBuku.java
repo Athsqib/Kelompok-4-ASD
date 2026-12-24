@@ -1,57 +1,16 @@
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.text.Normalizer;
 import java.time.Year;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Scanner;
-
-class Buku {
-    private String title;
-    private String authors;
-    private int year;
-    private String publisher;
-    private int pages;
-    private String isbn13;
-    private String isbn10;
-    private String categories;
-
-    public Buku(String title, String authors, int year,
-                String publisher, int pages, String isbn13, String isbn10, String categories) {
-        this.title = title;
-        this.authors = authors;
-        this.year = year;
-        this.publisher = publisher;
-        this.pages = pages;
-        this.isbn13 = isbn13;
-        this.isbn10 = isbn10;
-        this.categories = categories;
-    }
-
-    public String gettitle() { return title; }
-    public String getauthors() { return authors; }
-    public int getyear() { return year; }
-    public String getpublisher() { return publisher; }
-    public int getpages() { return pages; }
-    public String getisbn13() { return isbn13; }
-    public String getisbn10() { return isbn10; }
-    public String getcategories() { return categories; }
-
-    public void settitle(String title) { this.title = title; }
-    public void setauthors(String authors) { this.authors = authors; }
-    public void setyear(int year) { this.year = year; }
-    public void setpublisher(String publisher) { this.publisher = publisher; }
-    public void setpages(int pages) { this.pages = pages; }
-    public void setisbn13(String isbn13) { this.isbn13 = isbn13; }
-    public void setisbn10(String isbn10) { this.isbn10 = isbn10; }
-    public void setcategories(String categories) { this.categories = categories; }
-
-    @Override
-    public String toString() {
-        return title + " - " + authors + " (" + year + ")"
-                + "\n   publisher : " + publisher
-                + "\n   pages     : " + pages
-                + "\n   isbn13    : " + isbn13
-                + "\n   isbn10    : " + isbn10
-                + "\n   categories: " + categories;
-    }
-}
+import java.util.stream.Collectors;
 
 public class InputBuku {
     private static final Scanner input = new Scanner(System.in);
@@ -72,16 +31,34 @@ public class InputBuku {
     }
 
     static void tambahBuku() {
+        Buku buku = isiBuku(null);
+        if (buku == null) return;
+        daftarBuku.add(buku);
+        System.out.println("Buku berhasil ditambahkan. ID: " + buku.getId());
+    }
+
+    // Membaca semua data. lama == null berarti buku baru.
+    static Buku isiBuku(Buku lama) {
         String title = bacaTeks("title: ");
-        String authors = bacaTeks("authors: ");
-        int tahun = bacaTahun();
+        List<String> authors = bacaDaftar("authors (pisahkan dengan ;): ");
         String publisher = bacaTeks("publisher: ");
-        int pages = bacaPages();
-        String isbn13 = bacaIsbn13();
-        String isbn10 = bacaIsbn10();
-        String categories = bacaTeks("categories: ");
-        daftarBuku.add(new Buku(title, authors, tahun, publisher, pages, isbn13, isbn10, categories));
-        System.out.println("Buku berhasil ditambahkan.");
+        int year = bacaTahun();
+        Integer pages = bacaPages();
+        String isbn13 = bacaIsbn("isbn13 (Enter jika tidak ada): ", "[0-9]{13}");
+        String isbn10 = bacaIsbn("isbn10 (Enter jika tidak ada): ", "[0-9]{9}[0-9X]");
+        List<String> categories = bacaDaftar("categories (pisahkan dengan ;): ");
+
+        String key = Buku.buildKey(title, authors, publisher, year, isbn13, isbn10);
+        String idBaru = Buku.generateId(key);
+        for (Buku b : daftarBuku) {
+            if (b != lama && (b.getKey().equals(key) || b.getId().equals(idBaru))) {
+                System.out.println("Buku ini sudah ada: " + b.getTitle() + ". Data tidak disimpan.");
+                return null;
+            }
+        }
+        // ID buku lama dipertahankan saat diubah
+        String id = (lama == null) ? idBaru : lama.getId();
+        return new Buku(id, title, authors, publisher, year, pages, isbn13, isbn10, categories);
     }
 
     static void tampilkanBuku() {
@@ -90,7 +67,14 @@ public class InputBuku {
             return;
         }
         for (int i = 0; i < daftarBuku.size(); i++) {
-            System.out.println((i + 1) + ". " + daftarBuku.get(i));
+            Buku b = daftarBuku.get(i);
+            // Kolom: title | authors | year | pages
+            System.out.println((i + 1) + ". " + b);
+            System.out.println("   id        : " + b.getId());
+            System.out.println("   publisher : " + b.getPubliser());
+            System.out.println("   isbn13    : " + tampil(b.getIsbn13()));
+            System.out.println("   isbn10    : " + tampil(b.getIsbn10()));
+            System.out.println("   categories: " + String.join("; ", b.getCategories()));
         }
     }
 
@@ -101,15 +85,10 @@ public class InputBuku {
         int nomor = bacaAngka("Nomor buku yang diubah (0 = batal): ", 0, daftarBuku.size());
         if (nomor == 0) return;
 
-        Buku buku = daftarBuku.get(nomor - 1);
-        buku.settitle(bacaTeks("title baru: "));
-        buku.setauthors(bacaTeks("authors baru: "));
-        buku.setyear(bacaTahun());
-        buku.setpublisher(bacaTeks("publisher baru: "));
-        buku.setpages(bacaPages());
-        buku.setisbn13(bacaIsbn13());
-        buku.setisbn10(bacaIsbn10());
-        buku.setcategories(bacaTeks("categories baru: "));
+        System.out.println("Masukkan data baru.");
+        Buku baru = isiBuku(daftarBuku.get(nomor - 1));
+        if (baru == null) return;
+        daftarBuku.set(nomor - 1, baru);
         System.out.println("Buku berhasil diubah.");
     }
 
@@ -123,7 +102,7 @@ public class InputBuku {
         String yakin = bacaTeks("Yakin hapus? (y/n): ");
         if (yakin.equalsIgnoreCase("y")) {
             Buku dihapus = daftarBuku.remove(nomor - 1);
-            System.out.println("Dihapus: " + dihapus.gettitle());
+            System.out.println("Dihapus: " + dihapus.getTitle());
         } else {
             System.out.println("Penghapusan dibatalkan.");
         }
@@ -156,24 +135,203 @@ public class InputBuku {
         return bacaAngka("year: ", 1, Year.now().getValue());
     }
 
-    static int bacaPages() {
-        return bacaAngka("pages: ", 1, Integer.MAX_VALUE);
+    // Boleh kosong (null) sesuai tipe Integer di class Buku
+    static Integer bacaPages() {
+        while (true) {
+            System.out.print("pages (Enter jika tidak ada): ");
+            String teks = input.nextLine().trim();
+            if (teks.isEmpty()) return null;
+            try {
+                int pages = Integer.parseInt(teks);
+                if (pages > 0) return pages;
+            } catch (NumberFormatException e) {
+                // pesan ditampilkan di bawah
+            }
+            System.out.println("Pages harus berupa angka lebih dari 0.");
+        }
     }
 
     // ISBN disimpan sebagai teks agar angka 0 di depan tidak hilang
-    static String bacaIsbn13() {
+    static String bacaIsbn(String pesan, String pola) {
         while (true) {
-            String isbn = bacaTeks("isbn13: ").replace("-", "");
-            if (isbn.matches("[0-9]{13}")) return isbn;
-            System.out.println("ISBN-13 harus 13 digit angka.");
+            System.out.print(pesan);
+            String isbn = input.nextLine().trim().replace("-", "").toUpperCase();
+            if (isbn.isEmpty()) return null;
+            if (isbn.matches(pola)) return isbn;
+            System.out.println("Format ISBN salah.");
         }
     }
 
-    static String bacaIsbn10() {
+    static List<String> bacaDaftar(String pesan) {
         while (true) {
-            String isbn = bacaTeks("isbn10: ").replace("-", "").toUpperCase();
-            if (isbn.matches("[0-9]{9}[0-9X]")) return isbn;
-            System.out.println("ISBN-10 harus 9 digit diikuti 1 digit atau X.");
+            List<String> hasil = Arrays.stream(bacaTeks(pesan).split(";"))
+                .map(String::trim)
+                .filter(t -> !t.isEmpty())
+                .collect(Collectors.toList());
+            if (!hasil.isEmpty()) return hasil;
+            System.out.println("Isi minimal satu.");
         }
+    }
+
+    static String tampil(String teks) {
+        return (teks == null) ? "-" : teks;
+    }
+}
+
+class Buku {
+    // Bagian Athar
+    private final String id;
+    private final String title;
+    private final List<String> authors;
+    private final String publisher;
+    private final int year;
+    private final Integer pages;
+    private final String isbn13;
+    private final String isbn10;
+    private final List<String> categories;
+
+    public Buku(
+        String id,
+        String title,
+        List<String> authors,
+        String publisher,
+        int year,
+        Integer pages,
+        String isbn13,
+        String isbn10,
+        List<String> categories
+    ) {
+        this.id = id;
+        this.title = title;
+        this.authors = (authors == null)
+            ? Collections.emptyList()
+            : Collections.unmodifiableList(new ArrayList<>(authors));
+        this.publisher = publisher;
+        this.year = year;
+        this.pages = pages;
+        this.isbn13 = isbn13;
+        this.isbn10 = isbn10;
+        this.categories = (categories == null)
+            ? Collections.emptyList()
+            : Collections.unmodifiableList(new ArrayList<>(categories));
+    }
+
+    // Bagian Hash, bisa dipakai buat validasi nanti untuk Razan
+    public static String buildKey(
+        String title,
+        List<String> authors,
+        String publisher,
+        int year,
+        String isbn13,
+        String isbn10
+    ) {
+        if (isbn13 != null) {
+            return "isbn13:" + isbn13;
+        }
+        if (isbn10 != null) {
+            return "isbn10:" + isbn10;
+        }
+        String sortedAuthors = (authors == null)
+            ? ""
+            : authors.stream()
+                .map(Buku::norm)
+                .sorted()
+                .collect(Collectors.joining("|"));
+        return "book:" + norm(title) + "|" + sortedAuthors + "|" + norm(publisher) + "|" + year;
+    }
+
+    public static String generateId(String Key) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(Key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(32);
+            for (int i = 0; i < 16; i++) {
+                hex.append(String.format("%02x", hashBytes[i]));
+            }
+            return "bk_" + hex;
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Algoritma SHA-256 tidak tersedia.", e);
+        }
+    }
+
+    public static String norm(String s) {
+        if (s == null) {
+            return "";
+        }
+        String normalized = Normalizer.normalize(s, Normalizer.Form.NFC)
+            .toLowerCase(Locale.ROOT);
+        // Dekomposisi ke NFD sementara agar tanda diakritik benar-benar terhapus
+        normalized = Normalizer.normalize(normalized, Normalizer.Form.NFD)
+            .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        normalized = normalized.replaceAll("[^\\p{L}\\p{N}]", " ");
+        return normalized.trim().replaceAll("\\s+", " ");
+    }
+
+    // Getter untuk mendapatkan variabel dalam Class ini.
+    public String getKey() {
+        return buildKey(title, authors, publisher, year, isbn13, isbn10);
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public List<String> getAuthors() {
+        return authors;
+    }
+
+    public String getPubliser() {
+        return publisher;
+    }
+
+    public int getYear() {
+        return year;
+    }
+
+    public Integer getPages() {
+        return pages;
+    }
+
+    public String getIsbn13() {
+        return isbn13;
+    }
+
+    public String getIsbn10() {
+        return isbn10;
+    }
+
+    public List<String> getCategories() {
+        return categories;
+    }
+    
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof Buku other)) return false;
+        return Objects.equals(this.id, other.id);
+    }
+
+    // Bagian UI, jadi bisa dipakai buat Shafira
+    @Override
+    public String toString() {
+        String daftarPenulis = String.join("; ", authors);
+        String tampilHalaman = (pages == null) ? "—" : String.valueOf(pages);
+        return String.format(
+            "%-30s | %-22s | %d | %5s",
+            potongTeks(title, 30),
+            potongTeks(daftarPenulis, 22),
+            year,
+            tampilHalaman
+        );
+    }
+
+    private static String potongTeks(String teks, int max) {
+        if (teks == null) return "";
+        if (teks.length() <= max) return teks;
+        return teks.substring(0, max - 3) + "...";
     }
 }

@@ -1,33 +1,62 @@
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.util.List;
+
+
 
 class Buku {
-    private String judul;
-    private String penulis;
-    private int tahunTerbit;
+    private String title;
+    private String authors;
+    private int year;
+    private String publisher;
+    private int pages;
+    private String isbn13;
+    private String isbn10;
+    private String categories;
 
-    public Buku(String judul, String penulis, int tahunTerbit) {
-        this.judul = judul;
-        this.penulis = penulis;
-        this.tahunTerbit = tahunTerbit;
+    public Buku(String title, String authors, int year,
+                String publisher, int pages, String isbn13, String isbn10, String categories) {
+        this.title = title;
+        this.authors = authors;
+        this.year = year;
+        this.publisher = publisher;
+        this.pages = pages;
+        this.isbn13 = isbn13;
+        this.isbn10 = isbn10;
+        this.categories = categories;
     }
 
-    public String getJudul() { return judul; }
-    public String getPenulis() { return penulis; }
-    public int getTahunTerbit() { return tahunTerbit; }
+    public String gettitle() { return title; }
+    public String getauthors() { return authors; }
+    public int getyear() { return year; }
+    public String getpublisher() { return publisher; }
+    public int getpages() { return pages; }
+    public String getisbn13() { return isbn13; }
+    public String getisbn10() { return isbn10; }
+    public String getcategories() { return categories; }
 
-    public void setJudul(String judul) { this.judul = judul; }
-    public void setPenulis(String penulis) { this.penulis = penulis; }
-    public void setTahunTerbit(int tahunTerbit) { this.tahunTerbit = tahunTerbit; }
+    public void settitle(String title) { this.title = title; }
+    public void setauthors(String authors) { this.authors = authors; }
+    public void setyear(int year) { this.year = year; }
+    public void setpublisher(String publisher) { this.publisher = publisher; }
+    public void setpages(int pages) { this.pages = pages; }
+    public void setisbn13(String isbn13) { this.isbn13 = isbn13; }
+    public void setisbn10(String isbn10) { this.isbn10 = isbn10; }
+    public void setcategories(String categories) { this.categories = categories; }
 
     @Override
     public String toString() {
-        return judul + " - " + penulis + " (" + tahunTerbit + ")";
+        return title + " - " + authors + " (" + year + ")"
+                + "\n   publisher : " + publisher
+                + "\n   pages     : " + pages
+                + "\n   isbn13    : " + isbn13
+                + "\n   isbn10    : " + isbn10
+                + "\n   categories: " + categories;
     }
 }
 
-public class crud {
+public class InputBuku {
     private static final Scanner input = new Scanner(System.in);
     private static final ArrayList<Buku> daftarBuku = new ArrayList<>();
 
@@ -46,10 +75,15 @@ public class crud {
     }
 
     static void tambahBuku() {
-        String judul = bacaTeks("Judul: ");
-        String penulis = bacaTeks("Penulis: ");
+        String title = bacaTeks("title: ");
+        String authors = bacaTeks("authors: ");
         int tahun = bacaTahun();
-        daftarBuku.add(new Buku(judul, penulis, tahun));
+        String publisher = bacaTeks("publisher: ");
+        int pages = bacaPages();
+        String isbn13 = bacaIsbn13();
+        String isbn10 = bacaIsbn10();
+        String categories = bacaTeks("categories: ");
+        daftarBuku.add(new Buku(title, authors, tahun, publisher, pages, isbn13, isbn10, categories));
         System.out.println("Buku berhasil ditambahkan.");
     }
 
@@ -71,9 +105,14 @@ public class crud {
         if (nomor == 0) return;
 
         Buku buku = daftarBuku.get(nomor - 1);
-        buku.setJudul(bacaTeks("Judul baru: "));
-        buku.setPenulis(bacaTeks("Penulis baru: "));
-        buku.setTahunTerbit(bacaTahun());
+        buku.settitle(bacaTeks("title baru: "));
+        buku.setauthors(bacaTeks("authors baru: "));
+        buku.setyear(bacaTahun());
+        buku.setpublisher(bacaTeks("publisher baru: "));
+        buku.setpages(bacaPages());
+        buku.setisbn13(bacaIsbn13());
+        buku.setisbn10(bacaIsbn10());
+        buku.setcategories(bacaTeks("categories baru: "));
         System.out.println("Buku berhasil diubah.");
     }
 
@@ -87,7 +126,7 @@ public class crud {
         String yakin = bacaTeks("Yakin hapus? (y/n): ");
         if (yakin.equalsIgnoreCase("y")) {
             Buku dihapus = daftarBuku.remove(nomor - 1);
-            System.out.println("Dihapus: " + dihapus.getJudul());
+            System.out.println("Dihapus: " + dihapus.gettitle());
         } else {
             System.out.println("Penghapusan dibatalkan.");
         }
@@ -117,6 +156,27 @@ public class crud {
     }
 
     static int bacaTahun() {
-        return bacaAngka("Tahun terbit: ", 1, Year.now().getValue());
+        return bacaAngka("year: ", 1, Year.now().getValue());
+    }
+
+    static int bacaPages() {
+        return bacaAngka("pages: ", 1, Integer.MAX_VALUE);
+    }
+
+    // ISBN disimpan sebagai teks agar angka 0 di depan tidak hilang
+    static String bacaIsbn13() {
+        while (true) {
+            String isbn = bacaTeks("isbn13: ").replace("-", "");
+            if (isbn.matches("[0-9]{13}")) return isbn;
+            System.out.println("ISBN-13 harus 13 digit angka.");
+        }
+    }
+
+    static String bacaIsbn10() {
+        while (true) {
+            String isbn = bacaTeks("isbn10: ").replace("-", "").toUpperCase();
+            if (isbn.matches("[0-9]{9}[0-9X]")) return isbn;
+            System.out.println("ISBN-10 harus 9 digit diikuti 1 digit atau X.");
+        }
     }
 }
