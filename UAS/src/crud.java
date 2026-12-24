@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.Scanner;
 import java.util.stream.Collectors;
 
-public class InputBuku {
+public class crud {
     private static final Scanner input = new Scanner(System.in);
     private static final ArrayList<Buku> daftarBuku = new ArrayList<>();
 
