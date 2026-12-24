@@ -1,3 +1,4 @@
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -11,7 +12,7 @@ public class MenuUI {
             pilihan = bacaPilihan(input);
 
             switch (pilihan) {
-                case 1: System.out.println("Fitur tambah belum tersedia."); break;
+                case 1: tambahBuku(daftarBuku, input); break;
                 case 2: tampilkanBuku(daftarBuku); break;
                 case 3: menuSorting(daftarBuku, input); break;
                 case 4: menuSearching(daftarBuku, input); break;
@@ -52,15 +53,110 @@ public class MenuUI {
 
     public static void menuSearching(List<Buku> daftarBuku, Scanner input) {
         System.out.println("\n--- CARI BUKU ---");
-        System.out.println("1. Berdasarkan Judul/Penulis");
-        System.out.println("2. Berdasarkan Tahun");
+        System.out.println("1. Berdasarkan ID");
+        System.out.println("2. Berdasarkan Judul");
+        System.out.println("3. Berdasarkan Penulis");
+        System.out.println("4. Berdasarkan Penerbit");
+        System.out.println("5. Berdasarkan ISBN");
+        System.out.println("6. Berdasarkan Kategori");
         System.out.println("0. Kembali");
 
-        switch (bacaPilihan(input)) {
-            case 1: System.out.println("Cari judul/penulis belum tersedia."); break;
-            case 2: System.out.println("Cari tahun belum tersedia."); break;
-            case 0: break;
-            default: System.out.println("Pilihan tidak tersedia.");
+        int jenis = bacaPilihan(input);
+        if (jenis == 0) return;
+        if (jenis < 1 || jenis > 6) {
+            System.out.println("Pilihan tidak tersedia.");
+            return;
+        }
+
+        // Binary Search hanya bisa untuk judul
+        int metode = 1;
+        if (jenis == 2) {
+            System.out.println("1. Linear Search (sebagian judul)");
+            System.out.println("2. Binary Search (judul lengkap)");
+            metode = bacaPilihan(input);
+            if (metode != 1 && metode != 2) {
+                System.out.println("Pilihan tidak tersedia.");
+                return;
+            }
+        }
+
+        String kunci = bacaTeks(input, "Kata kunci: ");
+        if (jenis == 5) kunci = kunci.replace("-", "");
+
+        if (metode == 2) {
+            tampilkanBuku(new BinarySearch(daftarBuku).cariBerdasarkanJudul(kunci));
+        } else {
+            tampilkanBuku(LinearSearch.linearSearch(daftarBuku, jenis, kunci));
+        }
+    }
+
+    public static void tambahBuku(List<Buku> daftarBuku, Scanner input) {
+        System.out.println("\n--- TAMBAH BUKU ---");
+        String judul = bacaWajib(input, "Judul: ");
+        List<String> penulis = bacaDaftar(input, "Penulis (pisahkan dengan koma): ");
+        String penerbit = bacaWajib(input, "Penerbit: ");
+        int tahun = bacaAngka(input, "Tahun terbit: ", false);
+        Integer halaman = bacaAngka(input, "Jumlah halaman (boleh kosong): ", true);
+        String isbn13 = bacaIsbn(input, "ISBN-13 (boleh kosong): ", "[0-9]{13}");
+        String isbn10 = bacaIsbn(input, "ISBN-10 (boleh kosong): ", "[0-9]{9}[0-9X]");
+        List<String> kategori = bacaDaftar(input, "Kategori (pisahkan dengan koma): ");
+
+        String id = Buku.generateId(
+                Buku.buildKey(judul, penulis, penerbit, tahun, isbn13, isbn10));
+        Buku baru = new Buku(id, judul, penulis, penerbit, tahun, halaman,
+                isbn13, isbn10, kategori);
+
+        // Buku dianggap sama kalau ID-nya sama
+        if (daftarBuku.contains(baru)) {
+            System.out.println("Buku sudah ada di daftar.");
+            return;
+        }
+        daftarBuku.add(baru);
+        System.out.println("Buku berhasil ditambahkan. ID: " + id);
+    }
+
+    private static String bacaTeks(Scanner input, String pesan) {
+        System.out.print(pesan);
+        return input.hasNextLine() ? input.nextLine().trim() : "";
+    }
+
+    private static String bacaWajib(Scanner input, String pesan) {
+        while (true) {
+            String teks = bacaTeks(input, pesan);
+            if (!teks.isEmpty() || !input.hasNextLine()) return teks;
+            System.out.println("Tidak boleh kosong.");
+        }
+    }
+
+    private static List<String> bacaDaftar(Scanner input, String pesan) {
+        List<String> hasil = new ArrayList<>();
+        for (String bagian : bacaWajib(input, pesan).split(",")) {
+            if (!bagian.trim().isEmpty()) hasil.add(bagian.trim());
+        }
+        return hasil;
+    }
+
+    // Angka harus lebih dari 0; null kalau boleh kosong dan dikosongkan
+    private static Integer bacaAngka(Scanner input, String pesan, boolean bolehKosong) {
+        while (true) {
+            String teks = bacaTeks(input, pesan);
+            if (teks.isEmpty() && bolehKosong) return null;
+            try {
+                int angka = Integer.parseInt(teks);
+                if (angka > 0) return angka;
+            } catch (NumberFormatException e) {
+                // pesan ditampilkan di bawah
+            }
+            System.out.println("Masukkan angka lebih dari 0.");
+        }
+    }
+
+    private static String bacaIsbn(Scanner input, String pesan, String pola) {
+        while (true) {
+            String isbn = bacaTeks(input, pesan).replace("-", "").toUpperCase();
+            if (isbn.isEmpty()) return null;
+            if (isbn.matches(pola)) return isbn;
+            System.out.println("Format ISBN salah.");
         }
     }
 
@@ -89,4 +185,5 @@ public class MenuUI {
             System.out.printf("%-4d %s%n", no++, b.toString());
         }
     }
+
 }
