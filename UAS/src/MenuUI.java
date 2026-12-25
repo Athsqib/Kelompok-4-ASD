@@ -24,6 +24,8 @@ public class MenuUI {
                 case 2: tampilkanBuku(daftarBuku); break;
                 case 3: menuSorting(daftarBuku, input); break;
                 case 4: menuSearching(daftarBuku, input); break;
+                case 5: ubahBuku(daftarBuku, input); break;
+                case 6: hapusBuku(daftarBuku, input); break;
                 case 0: System.out.println("Terima kasih!"); break;
                 default: System.out.println("Pilihan tidak tersedia.");
             }
@@ -36,6 +38,8 @@ public class MenuUI {
         System.out.println("2. Tampilkan Buku");
         System.out.println("3. Urutkan Buku");
         System.out.println("4. Cari Buku");
+        System.out.println("5. Ubah Buku");
+        System.out.println("6. Hapus Buku");
         System.out.println("0. Keluar");
     }
 
@@ -231,6 +235,21 @@ public class MenuUI {
 
     public static void tambahBuku(List<Buku> daftarBuku, Scanner input) {
         System.out.println("\n--- TAMBAH BUKU ---");
+        Buku baru = isiBuku(input, null);
+
+        // Buku dianggap sama kalau ID atau kuncinya sama
+        for (Buku b : daftarBuku) {
+            if (b.equals(baru) || b.getKey().equals(baru.getKey())) {
+                System.out.println("Buku sudah ada di daftar.");
+                return;
+            }
+        }
+        daftarBuku.add(baru);
+        System.out.println("Buku berhasil ditambahkan. ID: " + baru.getId());
+    }
+
+    // Membaca data buku; idLama == null berarti buku baru
+    private static Buku isiBuku(Scanner input, String idLama) {
         String judul = bacaWajib(input, "Judul: ");
         List<String> penulis = bacaDaftar(input, "Penulis (pisahkan dengan koma): ");
         String penerbit = bacaWajib(input, "Penerbit: ");
@@ -240,18 +259,64 @@ public class MenuUI {
         String isbn10 = bacaIsbn(input, "ISBN-10 (boleh kosong): ", "[0-9]{9}[0-9X]");
         List<String> kategori = bacaDaftar(input, "Kategori (pisahkan dengan koma): ");
 
-        String id = Buku.generateId(
+        String id = (idLama != null) ? idLama : Buku.generateId(
                 Buku.buildKey(judul, penulis, penerbit, tahun, isbn13, isbn10));
-        Buku baru = new Buku(id, judul, penulis, penerbit, tahun, halaman,
+        return new Buku(id, judul, penulis, penerbit, tahun, halaman,
                 isbn13, isbn10, kategori);
+    }
 
-        // Buku dianggap sama kalau ID-nya sama
-        if (daftarBuku.contains(baru)) {
-            System.out.println("Buku sudah ada di daftar.");
+    // Cari lewat judul dulu, lalu pilih nomornya; null kalau batal
+    private static Buku pilihBuku(List<Buku> daftarBuku, Scanner input) {
+        String kunci = bacaTeks(input, "Judul (boleh sebagian): ");
+        if (kunci.isEmpty()) return null;
+        List<Buku> hasil = LinearSearch.linearSearch(daftarBuku, 2, kunci);
+        tampilkanBuku(hasil);
+        if (hasil.isEmpty()) return null;
+
+        System.out.println("Ketik nomor buku, atau 0 untuk batal.");
+        int nomor = bacaPilihan(input);
+        if (nomor < 1 || nomor > hasil.size()) return null;
+        return hasil.get(nomor - 1);
+    }
+
+    public static void ubahBuku(List<Buku> daftarBuku, Scanner input) {
+        System.out.println("\n--- UBAH BUKU ---");
+        Buku lama = pilihBuku(daftarBuku, input);
+        if (lama == null) {
+            System.out.println("Tidak ada buku yang diubah.");
             return;
         }
-        daftarBuku.add(baru);
-        System.out.println("Buku berhasil ditambahkan. ID: " + id);
+        if (!bacaTeks(input, "Isi ulang data buku ini? (y/n): ").equalsIgnoreCase("y")) {
+            System.out.println("Perubahan dibatalkan.");
+            return;
+        }
+
+        // ID lama dipertahankan
+        Buku baru = isiBuku(input, lama.getId());
+        for (Buku b : daftarBuku) {
+            if (b != lama && b.getKey().equals(baru.getKey())) {
+                System.out.println("Sudah ada buku yang sama. Data tidak diubah.");
+                return;
+            }
+        }
+        daftarBuku.set(daftarBuku.indexOf(lama), baru);
+        System.out.println("Buku berhasil diubah.");
+    }
+
+    public static void hapusBuku(List<Buku> daftarBuku, Scanner input) {
+        System.out.println("\n--- HAPUS BUKU ---");
+        Buku buku = pilihBuku(daftarBuku, input);
+        if (buku == null) {
+            System.out.println("Tidak ada buku yang dihapus.");
+            return;
+        }
+        String yakin = bacaTeks(input, "Yakin hapus \"" + buku.getTitle() + "\"? (y/n): ");
+        if (yakin.equalsIgnoreCase("y")) {
+            daftarBuku.remove(buku);
+            System.out.println("Buku berhasil dihapus.");
+        } else {
+            System.out.println("Penghapusan dibatalkan.");
+        }
     }
 
     private static String bacaTeks(Scanner input, String pesan) {
