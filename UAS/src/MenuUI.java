@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
+
 public class MenuUI {
 
     // Dipanggil dari Main
@@ -111,14 +112,14 @@ public class MenuUI {
 
         switch (bacaPilihan(input)) {
             case 1: tambahBuku(daftarBuku, input); break;
-            case 2: tambahBukuDariCsv(daftarBuku, input); break;
+            case 2: tambahBukuDariCSV(daftarBuku, input); break;
             case 0: break;
             default: System.out.println("Pilihan tidak tersedia.");
         }
     }
 
     // Urutan kolom: id,title,authors,publisher,year,pages,isbn13,isbn10,categories
-    public static void tambahBukuDariCsv(List<Buku> daftarBuku, Scanner input) {
+    public static void tambahBukuDariCSV(List<Buku> daftarBuku, Scanner input) {
         String nama = bacaTeks(input, "Nama file CSV (Enter = books_9field.csv): ");
         if (nama.isEmpty()) nama = "books_9field.csv";
 
@@ -233,19 +234,14 @@ public class MenuUI {
         return hasil;
     }
 
-    public static void tambahBuku(List<Buku> daftarBuku, Scanner input) {
-        System.out.println("\n--- TAMBAH BUKU ---");
-        Buku baru = isiBuku(input, null);
+    // ---- GUNAKAN crud module methods ----
 
-        // Buku dianggap sama kalau ID atau kuncinya sama
-        for (Buku b : daftarBuku) {
-            if (b.equals(baru) || b.getKey().equals(baru.getKey())) {
-                System.out.println("Buku sudah ada di daftar.");
-                return;
-            }
-        }
-        daftarBuku.add(baru);
-        System.out.println("Buku berhasil ditambahkan. ID: " + baru.getId());
+    public static void tambahBuku(List<Buku> daftarBuku, Scanner input) {
+        // Gunakan crud.tambahBuku() yang menerima ArrayList<Buku>
+        @SuppressWarnings("unchecked")
+        ArrayList<Buku> daftarBukuCast = (ArrayList<Buku>) daftarBuku;
+        crud.tambahBuku(daftarBukuCast, input);
+        System.out.println("Buku berhasil ditambahkan. ID: " + daftarBukuCast.get(daftarBukuCast.size() - 1).getId());
     }
 
     // Membaca data buku; idLama == null berarti buku baru
@@ -389,5 +385,4 @@ public class MenuUI {
             System.out.printf("%-4d %s%n", no++, b.toString());
         }
     }
-
 }
